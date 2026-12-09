@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Autonomous Fusion Platform is a four-layer architecture for secure AI-powered Oracle Fusion Cloud operations.
+The Secure Agent Platform is a four-layer architecture for secure AI-powered Oracle Fusion Cloud operations.
 
 ## Layer 1 — Secure AI Gateway (Current MVP)
 
