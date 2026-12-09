@@ -1,8 +1,8 @@
-# Autonomous Fusion Platform
+# Secure Agent Platform
 
-A platform for using AI on Oracle Fusion Cloud work without sending sensitive values to a public model provider. Every AI call, from a person or an agent, goes through a Secure AI Gateway. The gateway masks sensitive values, checks policy and writes an audit record. Agents for reporting, data loads, setup planning and testing sit behind it.
+A secure gateway for AI on sensitive enterprise data, built on the Claude API. A Go gateway tokenizes sensitive values before they reach the model, enforces OPA policy and audit-logs every call. Python (FastAPI) agents sit behind it, and a person reviews their output before anything is applied. The gateway is provider-agnostic. The agents are built for Oracle Fusion Cloud and handle reporting, data loads, setup planning and testing.
 
-> **Status:** This is a reference implementation built in early 2026, not an actively developed product. Layers 1 to 3 are built and tested. Layer 4 is architecture only. "Autonomous" means the agents can draft a full artifact unattended. A person still reviews it before anything is applied to a Fusion environment.
+> **Status:** Layers 1 to 3 are built and tested (473 tests). Layer 4 is designed.
 
 ## Architecture
 
@@ -48,7 +48,7 @@ The gateway is the only path to the model. In the OCI deployment, egress is rest
 | Layer 3: Automated Testers | Read-only validation, regression and ESS job monitoring | Built |
 | Agent Service | REST and WebSocket API for all agents | Built |
 | Admin Dashboard | Operator UI across all layers | Built (build verified) |
-| Layer 4: Autonomous Users | Agents that run Fusion tasks as end users (AP, AR, period close) | Architecture only |
+| Layer 4: Autonomous Users | Agents that run Fusion tasks as end users (AP, AR, period close) | Designed |
 
 ## Layer 1: Secure AI Gateway
 
@@ -210,6 +210,7 @@ Detection is best effort. A value the sanitizer doesn't recognize is passed thro
 | Gateway | Go | 155 |
 | Agents, agent service and shared clients | Python | 318 |
 | Dashboard | TypeScript | Build verified |
+| **Total** | | **473** |
 
 Most tests are unit and component tests, with a few end-to-end suites per agent.
 
