@@ -115,14 +115,14 @@ func TestEvaluate_AllowAtPIILimit(t *testing.T) {
 	d, err := e.Evaluate(context.Background(), Input{
 		SanitizedPrompt: "Process these records",
 		UserRole:        "developer",
-		TotalPIICount:   20,
-		PIIDetected:     []PIIItem{{Category: "ssn", Count: 10}, {Category: "email", Count: 10}},
+		TotalPIICount:   500,
+		PIIDetected:     []PIIItem{{Category: "ssn", Count: 250}, {Category: "email", Count: 250}},
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !d.Allowed {
-		t.Errorf("expected allowed with exactly 20 PII items, got denied: %v", d.Reasons)
+		t.Errorf("expected allowed with exactly 500 PII items, got denied: %v", d.Reasons)
 	}
 }
 
@@ -131,14 +131,14 @@ func TestEvaluate_DenyOverPIILimit(t *testing.T) {
 	d, err := e.Evaluate(context.Background(), Input{
 		SanitizedPrompt: "Process these records",
 		UserRole:        "developer",
-		TotalPIICount:   21,
-		PIIDetected:     []PIIItem{{Category: "ssn", Count: 15}, {Category: "email", Count: 6}},
+		TotalPIICount:   501,
+		PIIDetected:     []PIIItem{{Category: "ssn", Count: 251}, {Category: "email", Count: 250}},
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if d.Allowed {
-		t.Error("expected denied with 21 PII items")
+		t.Error("expected denied with 501 PII items")
 	}
 	if d.DenyPolicy != "max_pii_per_request" {
 		t.Errorf("expected deny_policy 'max_pii_per_request', got %q", d.DenyPolicy)
@@ -146,10 +146,10 @@ func TestEvaluate_DenyOverPIILimit(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// block_compensation_keywords.rego  (now warn — sanitize-and-forward)
+// block_compensation_keywords.rego  (hard block, with or without PII)
 // ---------------------------------------------------------------------------
 
-func TestEvaluate_AllowCompensationNoPII(t *testing.T) {
+func TestEvaluate_DenyCompensationNoPII(t *testing.T) {
 	e := testEngine(t)
 	d, err := e.Evaluate(context.Background(), Input{
 		SanitizedPrompt: "What is the salary range for grade E4?",
@@ -160,12 +160,15 @@ func TestEvaluate_AllowCompensationNoPII(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !d.Allowed {
-		t.Errorf("expected allowed for compensation without PII, got denied: %v", d.Reasons)
+	if d.Allowed {
+		t.Error("expected denied for compensation keywords even without PII")
+	}
+	if d.DenyPolicy != "block_compensation_keywords" {
+		t.Errorf("expected deny_policy 'block_compensation_keywords', got %q", d.DenyPolicy)
 	}
 }
 
-func TestEvaluate_WarnCompensationWithSSN(t *testing.T) {
+func TestEvaluate_DenyCompensationWithSSN(t *testing.T) {
 	e := testEngine(t)
 	d, err := e.Evaluate(context.Background(), Input{
 		SanitizedPrompt: "Set salary to 120000 for this employee",
@@ -176,11 +179,11 @@ func TestEvaluate_WarnCompensationWithSSN(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !d.Allowed {
-		t.Error("expected allowed (sanitize-and-forward) for salary with SSN")
+	if d.Allowed {
+		t.Error("expected denied for salary with SSN")
 	}
-	if len(d.Warnings) == 0 {
-		t.Error("expected warnings for compensation + PII combination")
+	if d.DenyPolicy != "block_compensation_keywords" {
+		t.Errorf("expected deny_policy 'block_compensation_keywords', got %q", d.DenyPolicy)
 	}
 }
 

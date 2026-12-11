@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -606,7 +607,7 @@ func TestServeHTTP_PolicyWarnProdCredentials(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Policy: over PII limit (>20) blocked with 403
+// Policy: over PII limit (>500) blocked with 403
 // ---------------------------------------------------------------------------
 
 func TestServeHTTP_PolicyDenyExcessivePII(t *testing.T) {
@@ -614,14 +615,18 @@ func TestServeHTTP_PolicyDenyExcessivePII(t *testing.T) {
 		t.Error("should not reach upstream when policy denies")
 	})
 
-	// 21+ SSNs in one prompt should trigger max_pii_per_request (limit=20)
-	reqBody := `{
+	// 501 distinct SSNs in one prompt should trigger max_pii_per_request (limit=500)
+	ssns := make([]string, 0, 501)
+	for i := 0; i < 501; i++ {
+		ssns = append(ssns, fmt.Sprintf("%03d-%02d-%04d", 100+i/90, 10+i%90, 1000+i))
+	}
+	reqBody := fmt.Sprintf(`{
 		"model": "claude-sonnet-4-20250514",
 		"max_tokens": 1024,
 		"messages": [
-			{"role": "user", "content": "Process SSNs 123-45-6789, 234-56-7890, 345-67-8901, 456-78-9012, 567-89-0123, 678-90-1234, 789-01-2345, 890-12-3456, 901-23-4567, 012-34-5678, 111-22-3333, 222-33-4444, 333-44-5555, 444-55-6666, 555-66-7777, 666-77-8888, 777-88-9999, 888-99-0000, 999-00-1111, 100-20-3040, 200-30-4050"}
+			{"role": "user", "content": "Process SSNs %s"}
 		]
-	}`
+	}`, strings.Join(ssns, ", "))
 
 	w := doRequestWithUser(t, p, http.MethodPost, "/v1/messages", reqBody, "test-user", "developer")
 	if w.Code != http.StatusForbidden {
